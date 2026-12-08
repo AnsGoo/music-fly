@@ -1,0 +1,17 @@
+{
+  "signingConfigs": [
+    {
+      "name": "default",
+      "type": "HarmonyOS",
+      "material": {
+        "certpath": "C:\\Users\\chenghaiwen\\.ohos\\config\\default_ohos_qB_9bsKt80g9Y1hxVjAJLmgOT8SWqaL_CceZE054nWY=.cer",
+        "keyAlias": "debugKey",
+        "keyPassword": "0000001B794FBF5049C64C0B8C88E6D8B7AA7CC69232630ED8BA48FB42F4FB6CDA12F857BFF7879C859AFA",
+        "profile": "C:\\Users\\chenghaiwen\\.ohos\\config\\default_ohos_qB_9bsKt80g9Y1hxVjAJLmgOT8SWqaL_CceZE054nWY=.p7b",
+        "signAlg": "SHA256withECDSA",
+        "storeFile": "C:\\Users\\chenghaiwen\\.ohos\\config\\default_ohos_qB_9bsKt80g9Y1hxVjAJLmgOT8SWqaL_CceZE054nWY=.p12",
+        "storePassword": "0000001B58A5E7B6D02C72A7690432BD480948461510DB5BB468036B3CCB79EA106D14EC45EFF7A4ECABCE"
+      }
+    }
+  ]
+}

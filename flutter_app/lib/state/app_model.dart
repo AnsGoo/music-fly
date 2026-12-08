@@ -20,6 +20,7 @@ import '../data/fnos_client.dart';
 import '../data/models.dart';
 import '../data/musicfree_client.dart';
 import '../data/session_store.dart';
+import 'back_navigation.dart';
 import 'cast_audio_session.dart';
 
 /// Outcome of one sweep over every address in the pool. [authExpired] is
@@ -2653,6 +2654,50 @@ class AppModel extends ChangeNotifier {
     if (!_nowPlaying) return;
     _nowPlaying = false;
     notifyListeners();
+  }
+
+  // ---- System back -------------------------------------------------------
+
+  /// Which layer one back gesture should unwind. The shell supplies the
+  /// drawer flag because only it can see the Scaffold.
+  BackAction backActionFor({bool drawerOpen = false}) => resolveBackAction(
+        BackUiState(
+          drawerOpen: drawerOpen,
+          playerOpen: _nowPlaying,
+          homeSearching: _homeSearching,
+          searching: _searching,
+          lyricsVisible: _lyricsVisible,
+          queuePanelVisible: _queuePanelVisible,
+          detailOpen: _detail != null,
+        ),
+      );
+
+  /// Applies a state-driven back action. The drawer and exit are owned by the
+  /// shell, so those two are intentionally no-ops here.
+  void consumeBackAction(BackAction action) {
+    switch (action) {
+      case BackAction.closePlayer:
+        closeNowPlaying();
+        break;
+      case BackAction.exitHomeSearch:
+        clearHomeSearch();
+        break;
+      case BackAction.exitSearch:
+        clearSearch();
+        break;
+      case BackAction.hideLyrics:
+        hideLyrics();
+        break;
+      case BackAction.closeQueuePanel:
+        closeQueuePanel();
+        break;
+      case BackAction.backDetail:
+        back();
+        break;
+      case BackAction.closeDrawer:
+      case BackAction.exitApp:
+        break;
+    }
   }
 
   Future<void> loadLyrics() async {

@@ -4,9 +4,11 @@ library;
 import 'dart:math' show min;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../state/app_model.dart';
+import '../state/back_navigation.dart';
 import 'browse_view.dart';
 import 'lyrics_view.dart';
 import 'now_playing.dart';
@@ -24,28 +26,88 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   String? _shownError;
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  /// A back gesture on the library itself needs a second gesture to leave,
+  /// so an accidental edge swipe no longer kills the app.
+  DateTime? _lastBackAt;
+  bool _exitArmed = false;
 
   @override
   Widget build(BuildContext context) {
     final model = context.watch<AppModel>();
     _surfaceError(model);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= kDockedQueueBreakpoint;
-        return Scaffold(
-          backgroundColor: Mf.bg,
-          // A phone has no room for a rail, so the same sidebar slides in from
-          // the left edge; the tab bar that used to sit under the transport is
-          // gone.
-          drawer: wide ? null : const _MobileDrawer(),
-          drawerScrimColor: const Color(0xD9060404),
-          // A phone swipe rarely starts within Flutter's default 20dp edge,
-          // so widen the grab strip without covering the whole screen.
-          drawerEdgeDragWidth: wide ? null : 56,
-          body: wide ? _desktop(model, constraints) : _compact(model),
-        );
+    return PopScope(
+      // The only route is the root one; let it go only once the user has
+      // confirmed the exit (from the library, with no page left to unwind).
+      canPop: _exitArmed,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _handleBack(context);
       },
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= kDockedQueueBreakpoint;
+          return Scaffold(
+            key: _scaffoldKey,
+            backgroundColor: Mf.bg,
+            // A phone has no room for a rail, so the same sidebar slides in
+            // from the left edge; the tab bar that used to sit under the
+            // transport is gone.
+            drawer: wide ? null : const _MobileDrawer(),
+            drawerScrimColor: const Color(0xD9060404),
+            // A phone swipe rarely starts within Flutter's default 20dp
+            // edge, so widen the grab strip without covering the screen.
+            drawerEdgeDragWidth: wide ? null : 56,
+            body: wide ? _desktop(model, constraints) : _compact(model),
+          );
+        },
+      ),
     );
+  }
+
+  /// Unwind one UI layer per back gesture. Modal routes (settings, sheets)
+  /// are real Navigator routes and pop themselves before this is reached.
+  void _handleBack(BuildContext context) {
+    final model = context.read<AppModel>();
+    final action = model.backActionFor(
+      drawerOpen: _scaffoldKey.currentState?.isDrawerOpen ?? false,
+    );
+    switch (action) {
+      case BackAction.closeDrawer:
+        _scaffoldKey.currentState?.closeDrawer();
+        break;
+      case BackAction.exitApp:
+        _requestExit(context);
+        break;
+      default:
+        model.consumeBackAction(action);
+        break;
+    }
+  }
+
+  void _requestExit(BuildContext context) {
+    final now = DateTime.now();
+    final last = _lastBackAt;
+    if (last == null || now.difference(last) >= const Duration(seconds: 2)) {
+      _lastBackAt = now;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(
+          content: Text('再滑一次退出应用'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+    // Arm the pop first: on the next frame PopScope sees canPop: true and
+    // lets the platform finish the ability/activity instead of swallowing it.
+    setState(() => _exitArmed = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) SystemNavigator.pop();
+    });
+    Future<void>.delayed(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _exitArmed = false);
+    });
   }
 
   void _surfaceError(AppModel model) {
