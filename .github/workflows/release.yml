@@ -104,6 +104,7 @@ jobs:
         with:
           name: android-release
           path: dist/android/*
+          retention-days: 1
 
   macos:
     name: macOS DMG
@@ -135,6 +136,7 @@ jobs:
         with:
           name: macos-release
           path: dist/*
+          retention-days: 1
 
   windows:
     name: Windows setup.exe + ZIP
@@ -222,7 +224,7 @@ jobs:
           name: windows-release
           path: dist/*
           # 只是中转，最终由 publish job 挂到 Release。
-          retention-days: 7
+          retention-days: 1
 
   ios:
     name: iOS app / IPA
@@ -306,6 +308,7 @@ jobs:
         with:
           name: ios-release
           path: dist/ios/*
+          retention-days: 1
 
   # 鸿蒙 HAP（未签名）。
   #
@@ -489,7 +492,7 @@ jobs:
           name: harmony-release
           path: dist/harmony/*
           # 只是中转，最终由 publish job 挂到 Release，不用留太久。
-          retention-days: 7
+          retention-days: 1
 
   # Release 事件 / 推 v* 标签 / 手动填 tag 时，把各端产物统一挂到该 Release。
   publish:
