@@ -40,15 +40,17 @@ class BackUiState {
   final bool detailOpen;
 }
 
-/// The drawer floats above the player, so it closes first; otherwise the
-/// visible page (player) wins over the content hidden underneath it.
+/// Unwind from the topmost visible layer down. The detail page covers the
+/// whole browse pane, so it sits above the search state underneath it: opening
+/// an album from home search leaves both flags set, and a back gesture must
+/// close the album first (clearing the search first looked like a no-op).
 BackAction resolveBackAction(BackUiState state) {
   if (state.drawerOpen) return BackAction.closeDrawer;
   if (state.playerOpen) return BackAction.closePlayer;
-  if (state.homeSearching) return BackAction.exitHomeSearch;
-  if (state.searching) return BackAction.exitSearch;
   if (state.lyricsVisible) return BackAction.hideLyrics;
   if (state.queuePanelVisible) return BackAction.closeQueuePanel;
   if (state.detailOpen) return BackAction.backDetail;
+  if (state.homeSearching) return BackAction.exitHomeSearch;
+  if (state.searching) return BackAction.exitSearch;
   return BackAction.exitApp;
 }

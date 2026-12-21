@@ -32,7 +32,7 @@ void main() {
     );
   });
 
-  test('full-screen player unwinds before hidden detail or search layers', () {
+  test('full-screen player unwinds before all content layers', () {
     expect(
       resolve(
         playerOpen: true,
@@ -46,26 +46,40 @@ void main() {
     );
   });
 
-  test('search result layers unwind before lyrics and queue panels', () {
+  test('overlay panels close before the pages underneath them', () {
     expect(
-      resolve(homeSearching: true, searching: true, lyricsVisible: true),
-      BackAction.exitHomeSearch,
+      resolve(lyricsVisible: true, homeSearching: true, detailOpen: true),
+      BackAction.hideLyrics,
     );
-    expect(
-      resolve(searching: true, lyricsVisible: true, detailOpen: true),
-      BackAction.exitSearch,
-    );
-  });
-
-  test('lyrics and queue panels close before the detail drill-down', () {
-    expect(resolve(lyricsVisible: true, detailOpen: true), BackAction.hideLyrics);
     expect(
       resolve(queuePanelVisible: true, detailOpen: true),
       BackAction.closeQueuePanel,
     );
   });
 
-  test('detail drill-down is the last in-app layer', () {
-    expect(resolve(detailOpen: true), BackAction.backDetail);
+  // Regression: home search stays active after drilling into an album, so a
+  // back gesture must close the visible detail page instead of silently
+  // clearing the hidden search state (which looked like the swipe did nothing).
+  test('detail page unwinds before the search state it was opened from', () {
+    expect(
+      resolve(homeSearching: true, detailOpen: true),
+      BackAction.backDetail,
+    );
+    expect(
+      resolve(searching: true, detailOpen: true),
+      BackAction.backDetail,
+    );
+    expect(
+      resolve(homeSearching: true, searching: true, detailOpen: true),
+      BackAction.backDetail,
+    );
+  });
+
+  test('search state clears once no detail page is open', () {
+    expect(
+      resolve(homeSearching: true, searching: true),
+      BackAction.exitHomeSearch,
+    );
+    expect(resolve(searching: true), BackAction.exitSearch);
   });
 }

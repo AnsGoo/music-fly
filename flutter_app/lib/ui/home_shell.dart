@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import '../state/app_model.dart';
 import '../state/back_navigation.dart';
 import 'browse_view.dart';
+import 'exit_hint.dart';
 import 'lyrics_view.dart';
 import 'now_playing.dart';
 import 'player_bar.dart';
@@ -32,6 +33,7 @@ class _HomeShellState extends State<HomeShell> {
   /// so an accidental edge swipe no longer kills the app.
   DateTime? _lastBackAt;
   bool _exitArmed = false;
+  bool _exitHintVisible = false;
 
   @override
   Widget build(BuildContext context) {
@@ -45,23 +47,45 @@ class _HomeShellState extends State<HomeShell> {
         if (didPop) return;
         _handleBack(context);
       },
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final wide = constraints.maxWidth >= kDockedQueueBreakpoint;
-          return Scaffold(
-            key: _scaffoldKey,
-            backgroundColor: Mf.bg,
-            // A phone has no room for a rail, so the same sidebar slides in
-            // from the left edge; the tab bar that used to sit under the
-            // transport is gone.
-            drawer: wide ? null : const _MobileDrawer(),
-            drawerScrimColor: const Color(0xD9060404),
-            // A phone swipe rarely starts within Flutter's default 20dp
-            // edge, so widen the grab strip without covering the screen.
-            drawerEdgeDragWidth: wide ? null : 56,
-            body: wide ? _desktop(model, constraints) : _compact(model),
-          );
-        },
+      child: Stack(
+        children: [
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final wide = constraints.maxWidth >= kDockedQueueBreakpoint;
+              return Scaffold(
+                key: _scaffoldKey,
+                backgroundColor: Mf.bg,
+                // A phone has no room for a rail, so the same sidebar slides
+                // in from the left edge; the tab bar that used to sit under
+                // the transport is gone.
+                drawer: wide ? null : const _MobileDrawer(),
+                drawerScrimColor: const Color(0xD9060404),
+                // A phone swipe rarely starts within Flutter's default 20dp
+                // edge, so widen the grab strip without covering the screen.
+                drawerEdgeDragWidth: wide ? null : 56,
+                body: wide ? _desktop(model, constraints) : _compact(model),
+              );
+            },
+          ),
+          // The confirm-exit hint floats clear of the transport and the home
+          // indicator. IgnorePointer keeps the second swipe from being eaten.
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: SafeArea(
+              top: false,
+              child: IgnorePointer(
+                child: Center(
+                  child: MfExitHint(
+                    visible: _exitHintVisible,
+                    label: '再滑一次退出应用',
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -91,12 +115,10 @@ class _HomeShellState extends State<HomeShell> {
     final last = _lastBackAt;
     if (last == null || now.difference(last) >= const Duration(seconds: 2)) {
       _lastBackAt = now;
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        const SnackBar(
-          content: Text('再滑一次退出应用'),
-          duration: Duration(seconds: 2),
-        ),
-      );
+      setState(() => _exitHintVisible = true);
+      Future<void>.delayed(const Duration(seconds: 2), () {
+        if (mounted) setState(() => _exitHintVisible = false);
+      });
       return;
     }
     // Arm the pop first: on the next frame PopScope sees canPop: true and
